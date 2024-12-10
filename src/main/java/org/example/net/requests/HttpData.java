@@ -1,4 +1,4 @@
-package org.example.net.http;
+package org.example.net.requests;
 
 @FunctionalInterface
 public interface HttpData{

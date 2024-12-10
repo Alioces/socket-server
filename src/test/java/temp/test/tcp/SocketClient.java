@@ -1,4 +1,4 @@
-package org.example.net.socket.tcp;
+package temp.test.tcp;
 
 import java.io.BufferedReader;
 import java.io.IOException;

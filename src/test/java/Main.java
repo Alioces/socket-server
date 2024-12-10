@@ -1,13 +1,11 @@
-package org.example;
-
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import okhttp3.Headers;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.RequestBody;
-import org.example.net.http.Http;
-import org.example.net.http.NetHeader;
+import org.example.net.requests.Http;
+import org.example.net.requests.NetHeader;
 import org.example.pojo.User;
 
 import java.io.IOException;

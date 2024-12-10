@@ -1,4 +1,4 @@
-package org.example.net.socket.udp;
+package temp.test.udp;
 
 import java.io.IOException;
 import java.net.DatagramSocket;

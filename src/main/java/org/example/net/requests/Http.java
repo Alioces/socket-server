@@ -1,4 +1,4 @@
-package org.example.net.http;
+package org.example.net.requests;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -18,6 +18,7 @@ public class Http {
     private static Http http = new Http();
 
     private Http(){}
+
     public void run(HttpData fun){
         OkHttpClient client = new OkHttpClient();
         try {
