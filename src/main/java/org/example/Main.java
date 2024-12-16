@@ -1,6 +1,5 @@
 package org.example;
 
-import org.example.net.client.FileClient;
 import org.example.net.server.FileServer;
 
 import java.io.BufferedReader;
@@ -15,9 +14,7 @@ public class Main {
         switch (args[0]) {
             case "client" -> startClient();
             case "server" -> startServer();
-            default -> {
-                System.out.println("错误参数!");
-            }
+            default -> System.out.println("错误参数!");
         }
     }
 
