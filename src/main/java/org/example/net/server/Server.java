@@ -1,18 +1,18 @@
 package org.example.net.server;
 
-import org.example.net.client.FileClient;
+import org.example.net.client.Client;
 
 import java.io.IOException;
 import java.net.ServerSocket;
 
-public class FileServer implements Runnable{
+public class Server implements Runnable{
 
     private int port = 81;
 
-    public FileServer() {
+    public Server() {
     }
 
-    public FileServer(int port) {
+    public Server(int port) {
         this.port = port;
     }
 
@@ -33,7 +33,7 @@ public class FileServer implements Runnable{
             ServerSocket server = new ServerSocket(this.port);
             System.out.println("创建成功！开始监听");
             while (true){
-                Thread client = new Thread(new FileClient(server.accept()));
+                Thread client = new Thread(new Client(server.accept()));
 
                 client.start();
             }

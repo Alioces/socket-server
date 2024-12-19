@@ -6,11 +6,11 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
-public class FileClient implements Runnable{
+public class Client implements Runnable{
 
     private final Socket clientSocket;
 
-    public FileClient(Socket clientSocket) {
+    public Client(Socket clientSocket) {
         this.clientSocket = clientSocket;
     }
 

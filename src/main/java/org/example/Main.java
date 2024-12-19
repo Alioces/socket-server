@@ -1,6 +1,6 @@
 package org.example;
 
-import org.example.net.server.FileServer;
+import org.example.net.server.Server;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -19,7 +19,7 @@ public class Main {
     }
 
     private static void startServer() {
-        Thread server = new Thread(new FileServer());
+        Thread server = new Thread(new Server());
 
         server.setDaemon(true);
         server.start();
@@ -43,6 +43,7 @@ public class Main {
                 String messages;
                 BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(System.in));
                 System.out.println("开始接受信息:  ");
+
                 while ((messages = bufferedReader.readLine()) != null && !"exit".equals(messages)) {
                     out.println(messages);
                     System.out.println(in.readLine());
