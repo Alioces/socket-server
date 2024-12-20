@@ -9,11 +9,15 @@ public class Server implements Runnable{
 
     private int port = 81;
 
+    private final String name;
+
     public Server() {
+        this.name = "server";
     }
 
-    public Server(int port) {
+    public Server(int port,String name) {
         this.port = port;
+        this.name = name;
     }
 
     /**
@@ -33,7 +37,7 @@ public class Server implements Runnable{
             ServerSocket server = new ServerSocket(this.port);
             System.out.println("创建成功！开始监听");
             while (true){
-                Thread client = new Thread(new Client(server.accept()));
+                Thread client = new Thread(new Client(server.accept(), name));
 
                 client.start();
             }

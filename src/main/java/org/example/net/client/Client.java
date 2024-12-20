@@ -10,8 +10,18 @@ public class Client implements Runnable{
 
     private final Socket clientSocket;
 
+    private String clientName;
+
+    private String serverName;
+
     public Client(Socket clientSocket) {
+        this.serverName = "server";
         this.clientSocket = clientSocket;
+    }
+
+    public Client(Socket clientSocket, String serverName){
+        this(clientSocket);
+        this.serverName = serverName;
     }
 
     /**
@@ -31,12 +41,14 @@ public class Client implements Runnable{
             BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
 
             String line;
+            this.clientName = in.readLine();
+
             while (true) {
                 line = in.readLine();
                 if (line != null) {
-                    System.out.println("客户端：" + line);
+                    System.out.println("客户端[ " + clientName + " ]：" + line);
                 }
-                out.println("服务器： " + line);
+                out.println("服务器[ " + serverName + " ]： " + line);
             }
         } catch (IOException e) {
             throw new RuntimeException(e);

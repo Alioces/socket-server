@@ -12,14 +12,14 @@ import java.util.Scanner;
 public class Main {
     public static void main(String[] args){
         switch (args[0]) {
-            case "client" -> startClient();
-            case "server" -> startServer();
+            case "client" -> startClient(args[1]);
+            case "server" -> startServer(81,args[1]);
             default -> System.out.println("错误参数!");
         }
     }
 
-    private static void startServer() {
-        Thread server = new Thread(new Server());
+    private static void startServer(int port, String name) {
+        Thread server = new Thread(new Server(port, name));
 
         server.setDaemon(true);
         server.start();
@@ -32,7 +32,7 @@ public class Main {
         }
     }
 
-    private static void startClient() {
+    private static void startClient(String name) {
         System.out.println("尝试建立连接!");
         try (Socket client = new Socket("localhost", 81)) {
             System.out.println("连接建立成功！");
@@ -43,10 +43,13 @@ public class Main {
                 String messages;
                 BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(System.in));
                 System.out.println("开始接受信息:  ");
+                out.println(name);
 
+                System.out.printf("[ %s ]:",name);
                 while ((messages = bufferedReader.readLine()) != null && !"exit".equals(messages)) {
                     out.println(messages);
                     System.out.println(in.readLine());
+                    System.out.printf("[ %s ]:",name);
                 }
             }
 
