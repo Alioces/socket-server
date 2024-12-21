@@ -1,5 +1,10 @@
 package org.example.net.client;
 
+import org.example.command.ClientCommand;
+import org.example.command.Command;
+import org.example.command.CommandParsing;
+import org.example.command.ServerCommand;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -43,13 +48,21 @@ public class Client implements Runnable{
             String line;
             this.clientName = in.readLine();
 
-            while (true) {
-                line = in.readLine();
-                if (line != null) {
-                    System.out.println("客户端[ " + clientName + " ]：" + line);
-                }
+            while ((line = in.readLine()) != null) {
+                System.out.println("客户端[ " + clientName + " ]：" + line);
+                CommandParsing.PARSING.parsingText(line, command -> {
+                    if (command instanceof ServerCommand){
+                        command.getCommandContext().addParam("type", Command.SERVER_MODE);
+                        command.getCommandContext().addParam("name", clientName);
+                        ((ServerCommand) command).doServer();
+                        return;
+                    }
+                    command.execute();
+                });
                 out.println("服务器[ " + serverName + " ]： " + line);
             }
+
+            System.out.println("客户端[ " + clientName + " ]：主动断开连接！");
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

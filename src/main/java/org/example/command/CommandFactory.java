@@ -1,8 +1,8 @@
-package org.example.net.command;
+package org.example.command;
 
-import org.example.annotation.CommandClass;
-import org.example.net.command.implement.FileCommand;
-import org.example.net.command.implement.HelpCommand;
+import org.example.annotation.CommandName;
+import org.example.command.implement.FileCommand;
+import org.example.command.implement.HelpCommand;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 命令工厂类
  */
-public class CommandFactory {
+public final class CommandFactory {
 
     // 单例模式构建
     public static final CommandFactory FACTORY = new CommandFactory();
@@ -34,9 +34,9 @@ public class CommandFactory {
      */
     public void registerCommandClass(Class<? extends Command> commandClass){
         // 判断命令实现类是否被 @CommandClass 注解修饰
-        if (commandClass.isAnnotationPresent(CommandClass.class)){
+        if (commandClass.isAnnotationPresent(CommandName.class)){
             // 将命令名称和命令实现类存入注册表
-            commandMap.put(commandClass.getAnnotation(CommandClass.class).name() , commandClass);
+            commandMap.put(commandClass.getAnnotation(CommandName.class).name() , commandClass);
         }
     }
 
@@ -55,7 +55,7 @@ public class CommandFactory {
      * @param args 命令参数
      * @return 可执行的命令对象
      */
-    public Command create(String commandName , String[] args) {
+    public Command create(String commandName,String[] args) {
         try {
             // 根据命令名称从注册表中获取命令实现类，并创建命令对象
             Command obj = commandMap.get(commandName).getDeclaredConstructor().newInstance();

@@ -1,8 +1,9 @@
-import org.example.net.command.CommandFactory;
+import org.example.command.Command;
+import org.example.command.CommandFactory;
+import org.example.command.CommandParsing;
 
 public class Main {
     public static void main(String[] args) throws ClassNotFoundException {
-        System.out.println(CommandFactory.FACTORY.getAllRegisteredCommandNames());
-        CommandFactory.FACTORY.create("file",null).execute();
+        CommandParsing.PARSING.parsingText("file help", Command::execute);
     }
 }
