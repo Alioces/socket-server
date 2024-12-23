@@ -1,9 +1,27 @@
-import org.example.command.Command;
-import org.example.command.CommandFactory;
-import org.example.command.CommandParsing;
+import java.io.File;
+import java.io.IOException;
 
 public class Main {
-    public static void main(String[] args) throws ClassNotFoundException {
-        CommandParsing.PARSING.parsingText("file help", Command::execute);
+    public static void main(String[] args) {
+//        CommandParsing.PARSING.parsingText("file help", Command::execute);
+//        System.out.println(System.getProperty("user.dir"));
+        File file = new File("E:\\wudu\\Documents\\java\\OKHttp\\static\\client");
+        printFile(file);
+    }
+
+    private static void printFile(File file){
+        if (file.isFile()){
+            System.out.println(file.getAbsolutePath());
+        }else {
+            File[] directory = file.listFiles();
+            if (directory != null){
+                if (directory.length == 0){
+                    System.out.println(file.getAbsolutePath() + "\\");
+                }
+                for(File file1 : directory){
+                    printFile(file1);
+                }
+            }
+        }
     }
 }

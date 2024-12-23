@@ -10,13 +10,13 @@ public class CommandParsing {
     // 在命令解析成功时执行
     @FunctionalInterface
     public interface Succeed{
-        public void runOnSucceed(Command command);
+        void runOnSucceed(Command command);
     }
 
     // 在命令解析失败时执行
     @FunctionalInterface
     public interface Fail{
-        public void runOnFailure(String text);
+        void runOnFailure(String text);
     }
 
     // 私有构造函数
@@ -59,6 +59,19 @@ public class CommandParsing {
      */
     public void parsingText(String text, Succeed succeed) {
         parsingText(text,succeed,null);
+    }
+
+    /**
+     * 判断是否是命令
+     * @param text 未解析的指令文本
+     */
+    public boolean isCommand(String text){
+        // 将文本按空格分割成字符串数组
+        String[] strings = text.split(" ");
+        // 获取命令名称，并将其转换为小写
+        String commandName = strings[0].toLowerCase();
+        // 如果命令名称在已注册的命令名称列表中，则创建命令对象
+        return CommandFactory.FACTORY.getAllRegisteredCommandNames().contains(commandName);
     }
 }
 

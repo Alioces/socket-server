@@ -1,21 +1,21 @@
 package org.example.net.server;
 
-import org.example.net.client.Client;
+import org.example.net.client.NetClient;
 
 import java.io.IOException;
 import java.net.ServerSocket;
 
-public class Server implements Runnable{
+public class NetServer implements Runnable{
 
     private int port = 81;
 
     private final String name;
 
-    public Server() {
+    public NetServer() {
         this.name = "server";
     }
 
-    public Server(int port,String name) {
+    public NetServer(int port, String name) {
         this.port = port;
         this.name = name;
     }
@@ -33,14 +33,13 @@ public class Server implements Runnable{
      */
     @Override
     public void run() {
-        try {
-            ServerSocket server = new ServerSocket(this.port);
+        try(ServerSocket server = new ServerSocket(this.port)) {
             System.out.println("创建成功！开始监听");
-            while (true){
-                Thread client = new Thread(new Client(server.accept(), name));
+            do {
+                Thread client = new Thread(new NetClient(server.accept(), name));
 
                 client.start();
-            }
+            } while (true);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

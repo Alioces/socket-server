@@ -1,7 +1,5 @@
 package org.example.net.client;
 
-import org.example.command.ClientCommand;
-import org.example.command.Command;
 import org.example.command.CommandParsing;
 import org.example.command.ServerCommand;
 
@@ -11,7 +9,7 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
-public class Client implements Runnable{
+public class NetClient implements Runnable{
 
     private final Socket clientSocket;
 
@@ -19,12 +17,12 @@ public class Client implements Runnable{
 
     private String serverName;
 
-    public Client(Socket clientSocket) {
+    public NetClient(Socket clientSocket) {
         this.serverName = "server";
         this.clientSocket = clientSocket;
     }
 
-    public Client(Socket clientSocket, String serverName){
+    public NetClient(Socket clientSocket, String serverName){
         this(clientSocket);
         this.serverName = serverName;
     }
@@ -49,20 +47,32 @@ public class Client implements Runnable{
             this.clientName = in.readLine();
 
             while ((line = in.readLine()) != null) {
-                System.out.println("客户端[ " + clientName + " ]：" + line);
+                System.out.println("客户端[ " + clientName + " ]:" + line);
+
                 CommandParsing.PARSING.parsingText(line, command -> {
                     if (command instanceof ServerCommand){
-                        command.getCommandContext().addParam("type", Command.SERVER_MODE);
-                        command.getCommandContext().addParam("name", clientName);
+                        int port = clientSocket.getLocalPort() + 1;
+
+                        out.println(port);
+                        command.getCommandContext().addParam("name", serverName);
+                        command.getCommandContext().addParam("port", port);
+                        command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\server");
+//                        command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
                         ((ServerCommand) command).doServer();
                         return;
                     }
+
                     command.execute();
                 });
-                out.println("服务器[ " + serverName + " ]： " + line);
+
+                if (CommandParsing.PARSING.isCommand(line)){
+                    continue;
+                }
+
+                out.println("[ " + serverName + " ]:" + line);
             }
 
-            System.out.println("客户端[ " + clientName + " ]：主动断开连接！");
+            System.out.println("客户端[ " + clientName + " ]:主动断开连接！");
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

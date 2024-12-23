@@ -1,9 +1,9 @@
 package org.example;
 
 import org.example.command.ClientCommand;
-import org.example.command.Command;
 import org.example.command.CommandParsing;
-import org.example.net.server.Server;
+import org.example.command.ServerCommand;
+import org.example.net.server.NetServer;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -23,7 +23,7 @@ public class Main {
     }
 
     private static void startServer(int port, String name) {
-        Thread server = new Thread(new Server(port, name));
+        Thread server = new Thread(new NetServer(port, name));
 
         server.setDaemon(true);
         server.start();
@@ -35,18 +35,20 @@ public class Main {
     }
 
     private static void startClient(String name) {
+        String IP = "localhost";
+        int port = 81;
         System.out.println("尝试建立连接!");
-        try (Socket client = new Socket("localhost", 81)) {
+        try (Socket client = new Socket(IP, port)) {
             System.out.println("连接建立成功！");
 
-            processMessages(name,client);
+            processMessages(name,client,IP,port);
         }catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
-    private static void processMessages(String name,Socket client) throws IOException {
-        try (PrintWriter out = new PrintWriter(client.getOutputStream(), true);BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream()));) {
+    private static void processMessages(String name,Socket client ,String ip,int port) throws IOException {
+        try (PrintWriter out = new PrintWriter(client.getOutputStream(), true);BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream()))) {
             BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(System.in));
             System.out.println("开始接受信息:  ");
             out.println(name);
@@ -57,14 +59,28 @@ public class Main {
                 out.println(messages);
 
                 CommandParsing.PARSING.parsingText(messages,command -> {
+                    if (command instanceof ServerCommand){
+                        try {
+                            command.getCommandContext().addParam("port", Integer.valueOf(in.readLine()));
+                        } catch (IOException ignored) {}
+                    }
+
                     if (command instanceof ClientCommand){
-                        command.getCommandContext().addParam("type", Command.CLIENT_MODE);
                         command.getCommandContext().addParam("name", name);
+                        command.getCommandContext().addParam("ip", ip);
+                        command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\client");
+//                        command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
                         ((ClientCommand) command).doClient();
                         return;
                     }
+
                     command.execute();
                 });
+
+                if (CommandParsing.PARSING.isCommand(messages)){
+                    System.out.printf("[ %s ]:", name);
+                    continue;
+                }
 
                 System.out.println(in.readLine());
                 System.out.printf("[ %s ]:", name);
