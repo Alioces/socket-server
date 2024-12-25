@@ -1,15 +1,20 @@
 package org.example.net.client;
 
+import org.example.command.Command;
 import org.example.command.CommandParsing;
-import org.example.command.ServerCommand;
+import org.example.command.implement.FileCommand;
+import org.example.net.Context;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.net.ServerSocket;
 import java.net.Socket;
 
 public class NetClient implements Runnable{
+
+    private final Context clientContext = new Context();
 
     private final Socket clientSocket;
 
@@ -18,13 +23,17 @@ public class NetClient implements Runnable{
     private String serverName;
 
     public NetClient(Socket clientSocket) {
-        this.serverName = "server";
+        this.clientContext.addParam("clientName", null);
+        this.clientContext.addParam("serverName", "server");
+        this.clientContext.addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\server");
+
         this.clientSocket = clientSocket;
     }
 
     public NetClient(Socket clientSocket, String serverName){
         this(clientSocket);
         this.serverName = serverName;
+        this.clientContext.addParam("serverName",serverName);
     }
 
     /**
@@ -45,25 +54,28 @@ public class NetClient implements Runnable{
 
             String line;
             this.clientName = in.readLine();
+            System.out.println(this.clientName + " 建立连接成功！");
 
             while ((line = in.readLine()) != null) {
                 System.out.println("客户端[ " + clientName + " ]:" + line);
 
-                CommandParsing.PARSING.parsingText(line, command -> {
-                    if (command instanceof ServerCommand){
-                        int port = clientSocket.getLocalPort() + 1;
+                CommandParsing.PARSING
+                        .parsingText(line)
+                        .parsingSucceed(command -> {
 
-                        out.println(port);
-                        command.getCommandContext().addParam("name", serverName);
-                        command.getCommandContext().addParam("port", port);
-                        command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\server");
-//                        command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
-                        ((ServerCommand) command).doServer();
-                        return;
-                    }
+                        })
+                        .serverInit(command -> {
+                            int port = getAvailablePort();
 
-                    command.execute();
-                });
+                            out.println(port);
+                            command.getCommandContext().addParam("name", serverName);
+                            command.getCommandContext().addParam("port", port);
+                        })
+                        .commandTypeInit(FileCommand.class, command -> {
+                            command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\server");
+                            //command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
+                        })
+                        .execute(Command.SERVER_MODE);
 
                 if (CommandParsing.PARSING.isCommand(line)){
                     continue;
@@ -76,5 +88,19 @@ public class NetClient implements Runnable{
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * 获取一个可用的端口
+     * @return 可用端口 如果发生错误，返回-1
+     */
+    public static int getAvailablePort() {
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            // 创建一个ServerSocket实例，并尝试绑定到0端口，这将让操作系统选择一个可用的端口
+            // 获取选定的端口
+            return serverSocket.getLocalPort();
+        } catch (IOException ignored) {}
+        // 关闭ServerSocket
+        return -1; // 如果发生错误，返回-1
     }
 }

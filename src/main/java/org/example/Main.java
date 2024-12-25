@@ -1,8 +1,9 @@
 package org.example;
 
-import org.example.command.ClientCommand;
+import org.example.command.Command;
 import org.example.command.CommandParsing;
-import org.example.command.ServerCommand;
+import org.example.command.implement.FileCommand;
+import org.example.net.Context;
 import org.example.net.server.NetServer;
 
 import java.io.BufferedReader;
@@ -13,6 +14,8 @@ import java.net.Socket;
 import java.util.Scanner;
 
 public class Main {
+
+    private static final Context appContext = new Context();
 
     public static void main(String[] args){
         switch (args[0]) {
@@ -37,6 +40,7 @@ public class Main {
     private static void startClient(String name) {
         String IP = "localhost";
         int port = 81;
+
         System.out.println("尝试建立连接!");
         try (Socket client = new Socket(IP, port)) {
             System.out.println("连接建立成功！");
@@ -55,36 +59,36 @@ public class Main {
 
             String messages;
             System.out.printf("[ %s ]:", name);
-            while ((messages = bufferedReader.readLine()) != null && !"exit".equals(messages)) {
+            messages = bufferedReader.readLine();
+            do {
                 out.println(messages);
 
-                CommandParsing.PARSING.parsingText(messages,command -> {
-                    if (command instanceof ServerCommand){
-                        try {
-                            command.getCommandContext().addParam("port", Integer.valueOf(in.readLine()));
-                        } catch (IOException ignored) {}
-                    }
+                CommandParsing.PARSING
+                        .parsingText(messages)
+                        .serverInit(command -> {
+                            try {
+                                command.getCommandContext().addParam("port", Integer.valueOf(in.readLine()));
+                            } catch (IOException ignored) {
+                            }
+                        })
+                        .clientInit(command -> {
+                            command.getCommandContext().addParam("name", name);
+                            command.getCommandContext().addParam("ip", ip);
+                        })
+                        .commandTypeInit(FileCommand.class, command -> {
+                            command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\client");
+                            //command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
+                        })
+                        .execute(Command.CLIENT_MODE);
 
-                    if (command instanceof ClientCommand){
-                        command.getCommandContext().addParam("name", name);
-                        command.getCommandContext().addParam("ip", ip);
-                        command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\client");
-//                        command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
-                        ((ClientCommand) command).doClient();
-                        return;
-                    }
-
-                    command.execute();
-                });
-
-                if (CommandParsing.PARSING.isCommand(messages)){
+                if (CommandParsing.PARSING.isCommand(messages)) {
                     System.out.printf("[ %s ]:", name);
                     continue;
                 }
 
                 System.out.println(in.readLine());
                 System.out.printf("[ %s ]:", name);
-            }
+            } while ((messages = bufferedReader.readLine()) != null && !"exit".equals(messages));
         }
     }
 }
