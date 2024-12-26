@@ -108,40 +108,44 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 System.out.println("开始传输！");
 
                 final String clientPath = clientFilePath;
-                fileMap.forEach((type, file) -> {
-                    File targetFile = new File(clientPath + "\\" + file.getName());
-                    if (type.split(" ")[1].equals("d")){
-                        targetFile.mkdir();
-                        return;
-                    }
-
-                    new Thread(()->{
-                        try (Socket socket = new Socket(ip, port);
-                            BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
-                            FileOutputStream out = new FileOutputStream(targetFile)
-                        ) {
-                            byte[] buffer = new byte[1024];
-                            // 定义一个变量，用于存储每次读取的字节数
-                            int bytesRead;
-                            // 循环读取文件内容，直到文件末尾
-                            while ((bytesRead = in.read(buffer)) != -1) {
-                                // 将读取的内容写入输出流
-                                out.write(buffer,0, bytesRead);
-                                // 刷新输出流，确保数据被写入
-                                out.flush();
-                            }
-                            System.out.println(targetFile + " 完成！");
-                        } catch (IOException e) {
-                            System.out.println(targetFile.getAbsolutePath() + " 发生读写错误！");
-                        }
-                    }).start();
-                });
+                clientDownload(fileMap, clientPath, ip, port);
             }
             case "upload" ->{
 
             }
             default -> System.out.println("没有这个选项！");
         }
+    }
+
+    private void clientDownload(Map<String, File> fileMap, String clientPath, String ip, int port) {
+        fileMap.forEach((type, file) -> {
+            File targetFile = new File(clientPath + "\\" + file.getName());
+            if (type.split(" ")[1].equals("d")){
+                targetFile.mkdir();
+                return;
+            }
+
+            new Thread(()->{
+                try (Socket socket = new Socket(ip, port);
+                     BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
+                     FileOutputStream out = new FileOutputStream(targetFile)
+                ) {
+                    byte[] buffer = new byte[1024];
+                    // 定义一个变量，用于存储每次读取的字节数
+                    int bytesRead;
+                    // 循环读取文件内容，直到文件末尾
+                    while ((bytesRead = in.read(buffer)) != -1) {
+                        // 将读取的内容写入输出流
+                        out.write(buffer,0, bytesRead);
+                        // 刷新输出流，确保数据被写入
+                        out.flush();
+                    }
+                    System.out.println(targetFile + " 完成！");
+                } catch (IOException e) {
+                    System.out.println(targetFile.getAbsolutePath() + " 发生读写错误！");
+                }
+            }).start();
+        });
     }
 
     /**
@@ -199,40 +203,53 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 paths.forEach(System.out::println);
                 System.out.println("开始传输！");
 
-                try (ServerSocket fileServerSocket = new ServerSocket((Integer) getCommandContext().getParam("port"))) {
-                    for (String path : paths) {
-                        String[] arrs = path.split(" ");
-                        if (arrs[1].equals("d")){
-                            continue;
-                        }
-
-                        Socket socket = fileServerSocket.accept();
-                        new Thread(() -> {
-                            File targetFile = new File(arrs[0]);
-                            try(
-                                    BufferedInputStream fileIn = new BufferedInputStream(new FileInputStream(targetFile));
-                                    OutputStream out = socket.getOutputStream()
-                            ) {
-                                byte[] buffer = new byte[1024];
-                                int bytesRead;
-                                while ((bytesRead = fileIn.read(buffer)) != -1){
-                                    out.write(buffer, 0, bytesRead);
-                                    out.flush();
-                                }
-                                System.out.println(arrs[0] + " 完成！");
-                            } catch (IOException e) {
-                                System.out.println(arrs[0] + " 发生读写错误！");
-                            }
-                        }).start();
-                    }
-                } catch (IOException e) {
-                    System.out.println("建立传输时 发生错误");
-                }
+                serverDownload(paths);
             }
             case "upload" ->{
+                System.out.println("发现文件传输申请！开始检索！");
+                String serverFilePath = (String) getCommandContext().getParam("serverFilePath");
+                Set<String> paths = new TreeSet<>();
 
+                if (getArgs().length == 2){
+                    serverFilePath = getArgs()[1];
+                }
+                if (getArgs().length == 3 && new File(getArgs()[2]).isDirectory()){
+                    break;
+                }
             }
             default -> System.out.println("没有这个选项！");
+        }
+    }
+
+    private void serverDownload(Set<String> paths) {
+        try (ServerSocket fileServerSocket = new ServerSocket((Integer) getCommandContext().getParam("port"))) {
+            for (String path : paths) {
+                String[] arrs = path.split(" ");
+                if (arrs[1].equals("d")){
+                    continue;
+                }
+
+                Socket socket = fileServerSocket.accept();
+                new Thread(() -> {
+                    File targetFile = new File(arrs[0]);
+                    try(
+                            BufferedInputStream fileIn = new BufferedInputStream(new FileInputStream(targetFile));
+                            OutputStream out = socket.getOutputStream()
+                    ) {
+                        byte[] buffer = new byte[1024];
+                        int bytesRead;
+                        while ((bytesRead = fileIn.read(buffer)) != -1){
+                            out.write(buffer, 0, bytesRead);
+                            out.flush();
+                        }
+                        System.out.println(arrs[0] + " 完成！");
+                    } catch (IOException e) {
+                        System.out.println(arrs[0] + " 发生读写错误！");
+                    }
+                }).start();
+            }
+        } catch (IOException e) {
+            System.out.println("建立传输时 发生错误");
         }
     }
 }

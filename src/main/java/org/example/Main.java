@@ -18,14 +18,18 @@ public class Main {
     private static final Context appContext = new Context();
 
     public static void main(String[] args){
-        switch (args[0]) {
-            case "client" -> startClient(args[1]);
-            case "server" -> startServer(81,args[1]);
-            default -> System.out.println("错误参数!");
+        try {
+            switch (args[0]) {
+                case "client" -> startClient(args[1],args[2], Integer.parseInt(args[3]));
+                case "server" -> startServer(args[1], Integer.parseInt(args[2]));
+                default -> System.out.println("错误参数!");
+            }
+        }catch (ArrayIndexOutOfBoundsException e){
+            System.out.println("在使用时没有提供足够的命令参数!!!");
         }
     }
 
-    private static void startServer(int port, String name) {
+    private static void startServer(String name, int port) {
         Thread server = new Thread(new NetServer(port, name));
 
         server.setDaemon(true);
@@ -37,15 +41,12 @@ public class Main {
         }
     }
 
-    private static void startClient(String name) {
-        String IP = "localhost";
-        int port = 81;
-
+    private static void startClient(String name, String ip, int port) {
         System.out.println("尝试建立连接!");
-        try (Socket client = new Socket(IP, port)) {
+        try (Socket client = new Socket(ip, port)) {
             System.out.println("连接建立成功！");
 
-            processMessages(name,client,IP,port);
+            processMessages(name,client,ip,port);
         }catch (IOException e) {
             throw new RuntimeException(e);
         }
