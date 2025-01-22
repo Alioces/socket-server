@@ -7,5 +7,5 @@ public interface ClientCommand {
     /**
      * 当在客户端环境下执行
      */
-    default void doClient(){};
+    default void doClient(){}
 }

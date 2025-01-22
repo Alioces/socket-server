@@ -7,5 +7,5 @@ public interface ServerCommand {
     /**
      * 当在服务器环境下执行
      */
-    default void doServer(){};
+    default void doServer(){}
 }

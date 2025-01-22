@@ -91,8 +91,10 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 if (getArgs().length == 2){
                     serverFilePath = getArgs()[1];
                 }
-                if (getArgs().length == 3 && new File(getArgs()[2]).isDirectory()){
+                if (getArgs().length == 3){
                     clientFilePath = getArgs()[2];
+                }
+                if(new File(getArgs()[2]).isDirectory()){
                     System.out.println("保存地址 不是目录！");
                     break;
                 }
@@ -110,8 +112,7 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 fileMap.forEach((s, file) -> System.out.println(file.getAbsolutePath()));
                 System.out.println("开始传输！");
 
-                final String clientPath = clientFilePath;
-                clientDownload(fileMap, clientPath, ip, port);
+                clientDownload(fileMap, ip, port);
             }
             case "upload" ->{
 
@@ -120,7 +121,7 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
         }
     }
 
-    private void clientDownload(Map<String, File> fileMap, String clientPath, String ip, int port) {
+    private void clientDownload(Map<String, File> fileMap, String ip, int port) {
         fileMap.forEach((type, file) -> {
             if (type.split(" ")[1].equals("d")){
                 file.mkdir();
@@ -195,6 +196,7 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 if (getArgs().length == 3 && new File(getArgs()[2]).isDirectory()){
                     break;
                 }
+
 
                 File file = new File(serverFilePath);
                 TempServer.serverRun(getCommandContext(),(context, out, in) -> {
