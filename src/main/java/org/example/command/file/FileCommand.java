@@ -1,10 +1,11 @@
-package org.example.command.implement;
+package org.example.command.file;
 
 import org.example.annotation.CommandName;
-import org.example.command.ServerCommand;
-import org.example.command.ClientCommand;
-import org.example.command.Command;
-import org.example.net.Context;
+import org.example.command.util.ServerCommand;
+import org.example.command.util.ClientCommand;
+import org.example.command.util.Command;
+import org.example.command.util.net.TempServer;
+import org.example.command.util.net.TempClient;
 
 import java.io.*;
 import java.net.ServerSocket;
@@ -31,7 +32,7 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 getCommandContext().getParam("serverFilePath") == null ||
                 getCommandContext().getParam("clientFilePath") == null
         ){
-            Client.clientRun(getCommandContext(),(context, out, in) -> {
+            TempClient.clientRun(getCommandContext(),(context, out, in) -> {
                 getCommandContext().addParam("serverFilePath", in.readLine());
                 getCommandContext().addParam("clientFilePath", getCommandContext().getParam("filePath"));
                 out.println(getCommandContext().getParam("clientFilePath"));
@@ -63,14 +64,14 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
             }
 
             case "test"->{
-                Client.clientRun(getCommandContext(),Client::test);
+                TempClient.clientRun(getCommandContext(), TempClient::test);
 
                 System.out.println("服务器 当前文件路径: " + getCommandContext().getParam("serverFilePath"));
                 System.out.println("客户端 当前文件路径: " + getCommandContext().getParam("clientFilePath"));
             }
 
             case "s-path" -> System.out.println("服务器 当前文件路径: " + getCommandContext().getParam("serverFilePath"));
-            case "s-list" -> Client.clientRun(getCommandContext(),(context, out, in) -> {
+            case "s-list" -> TempClient.clientRun(getCommandContext(),(context, out, in) -> {
                 String serverFilePath;
                 while ((serverFilePath = in.readLine()) != null){
                     System.out.println(serverFilePath);
@@ -96,11 +97,13 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                     break;
                 }
 
-                Client.clientRun(getCommandContext(),(context, out, in) -> {
+                String finalServerFilePath = serverFilePath;
+                String finalClientFilePath = clientFilePath;
+                TempClient.clientRun(getCommandContext(),(context, out, in) -> {
                     String fileName;
                     while ((fileName = in.readLine()) != null){
                         String[] arrs = fileName.split(" ");
-                        fileMap.put(fileName,new File(arrs[0]));
+                        fileMap.put(fileName,new File(arrs[0].replace(finalServerFilePath, finalClientFilePath)));
                     }
                 });
 
@@ -119,16 +122,15 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
 
     private void clientDownload(Map<String, File> fileMap, String clientPath, String ip, int port) {
         fileMap.forEach((type, file) -> {
-            File targetFile = new File(clientPath + "\\" + file.getName());
             if (type.split(" ")[1].equals("d")){
-                targetFile.mkdir();
+                file.mkdir();
                 return;
             }
 
             new Thread(()->{
                 try (Socket socket = new Socket(ip, port);
                      BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
-                     FileOutputStream out = new FileOutputStream(targetFile)
+                     FileOutputStream out = new FileOutputStream(file)
                 ) {
                     byte[] buffer = new byte[1024];
                     // 定义一个变量，用于存储每次读取的字节数
@@ -140,9 +142,9 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                         // 刷新输出流，确保数据被写入
                         out.flush();
                     }
-                    System.out.println(targetFile + " 完成！");
+                    System.out.println(file + " 完成！");
                 } catch (IOException e) {
-                    System.out.println(targetFile.getAbsolutePath() + " 发生读写错误！");
+                    System.out.println(file.getAbsolutePath() + " 发生读写错误！");
                 }
             }).start();
         });
@@ -159,7 +161,7 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 getCommandContext().getParam("serverFilePath") == null ||
                 getCommandContext().getParam("clientFilePath") == null
         ){
-            Server.serverRun(getCommandContext(),(context, out, in) -> {
+            TempServer.serverRun(getCommandContext(),(context, out, in) -> {
                 getCommandContext().addParam("serverFilePath", getCommandContext().getParam("filePath"));
                 out.println(getCommandContext().getParam("serverFilePath"));
                 getCommandContext().addParam("clientFilePath", in.readLine());
@@ -173,12 +175,12 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
 
         switch (getArgs()[0].toLowerCase()){
             case "test" ->{
-                Server.serverRun(getCommandContext(),Server::test);
+                TempServer.serverRun(getCommandContext(), TempServer::test);
 
                 System.out.println("服务器 当前文件路径: " + getCommandContext().getParam("serverFilePath"));
                 System.out.println("客户端 当前文件路径: " + getCommandContext().getParam("clientFilePath"));
             }
-            case "s-list" -> Server.serverRun(getCommandContext(),(context, out, in) -> {
+            case "s-list" -> TempServer.serverRun(getCommandContext(),(context, out, in) -> {
                 File file = new File((String) context.getParam("serverFilePath"));
                 FileUtil.scanDirectory(out, file);
             });
@@ -195,7 +197,7 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
                 }
 
                 File file = new File(serverFilePath);
-                Server.serverRun(getCommandContext(),(context, out, in) -> {
+                TempServer.serverRun(getCommandContext(),(context, out, in) -> {
                     FileUtil.scanDirectory(paths, file);
                     paths.forEach(out::println);
                 });
@@ -225,6 +227,7 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
         try (ServerSocket fileServerSocket = new ServerSocket((Integer) getCommandContext().getParam("port"))) {
             for (String path : paths) {
                 String[] arrs = path.split(" ");
+
                 if (arrs[1].equals("d")){
                     continue;
                 }
@@ -253,91 +256,3 @@ public class FileCommand extends Command implements ServerCommand, ClientCommand
         }
     }
 }
-
-@FunctionalInterface
-interface NetSocket{
-    void runNetIO(Context context ,PrintWriter out ,BufferedReader in) throws IOException;
-}
-
-class Server {
-    public static void serverRun(Context context,NetSocket fun) {
-        final int port = (int) context.getParam("port");
-        try(ServerSocket server = new ServerSocket(port);
-            Socket socket = server.accept();
-            PrintWriter out = new PrintWriter(socket.getOutputStream(),true);
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))
-            ) {
-            fun.runNetIO(context,out,in);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static void test(Context context, PrintWriter out, BufferedReader in) throws IOException{
-        System.out.println(in.readLine());
-        System.out.println(context.getParam("name") + ": 收到收到!");
-        out.println(context.getParam("name") + ": 收到收到!");
-    }
-}
-
-class Client {
-    public static void clientRun(Context context,NetSocket fun) {
-        final String ip = (String) context.getParam("ip");
-        final int port = (Integer) context.getParam("port");
-        try (Socket socket = new Socket(ip, port);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(),true);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))
-             ) {
-            fun.runNetIO(context,out,in);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static void test(Context context ,PrintWriter out ,BufferedReader in) throws IOException {
-        out.println(context.getParam("name") + ": 发起测试 收到回复!!!");
-        System.out.println(context.getParam("name") + ": 发起测试 收到回复!!!");
-        System.out.println(in.readLine());
-    }
-}
-
-class FileUtil{
-    public static void scanDirectory(Writer out, File file){
-        try {
-            if (file.isFile()){
-                out.write(file.getAbsolutePath() + "\n");
-                out.flush();
-            }else {
-                File[] directory = file.listFiles();
-                if (directory != null){
-                    if (directory.length == 0){
-                        out.write(file.getAbsolutePath() + "\\\n");
-                        out.flush();
-                    }
-                    for(File file1 : directory){
-                        scanDirectory(out, file1);
-                    }
-                }
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static void scanDirectory(Set<String> paths, File file){
-        if (file.isFile()){
-            paths.add(file.getAbsolutePath() + " f");
-        }else {
-            File[] directory = file.listFiles();
-            if (directory != null){
-                if (directory.length == 0){
-                    paths.add(file.getAbsolutePath() + " d");
-                }
-                for(File file1 : directory){
-                    scanDirectory(paths, file1);
-                }
-            }
-        }
-    }
-}
-

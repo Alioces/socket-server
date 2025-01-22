@@ -1,8 +1,8 @@
-package org.example.command;
+package org.example.command.util;
 
 import org.example.annotation.CommandName;
-import org.example.command.implement.FileCommand;
-import org.example.command.implement.HelpCommand;
+import org.example.command.file.FileCommand;
+import org.example.command.help.HelpCommand;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;

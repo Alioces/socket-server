@@ -1,8 +1,9 @@
 package org.example.net.client;
 
-import org.example.command.Command;
-import org.example.command.CommandParsing;
-import org.example.command.implement.FileCommand;
+import org.example.command.util.Command;
+import org.example.command.util.CommandParsing;
+import org.example.command.file.FileCommand;
+import org.example.exception.CommandRuntimeException;
 import org.example.net.Context;
 
 import java.io.BufferedReader;
@@ -75,7 +76,8 @@ public class NetClient implements Runnable{
                             command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\server");
                             //command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
                         })
-                        .execute(Command.SERVER_MODE);
+                        .execute(Command.SERVER_MODE)
+                        .capture(CommandRuntimeException.class, e -> System.out.println(e.getMessage()));
 
                 if (CommandParsing.PARSING.isCommand(line)){
                     continue;

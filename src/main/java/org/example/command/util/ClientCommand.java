@@ -1,4 +1,4 @@
-package org.example.command;
+package org.example.command.util;
 
 /**
  * 标注客户端须同时执行指令接口

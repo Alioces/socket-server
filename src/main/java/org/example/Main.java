@@ -1,8 +1,9 @@
 package org.example;
 
-import org.example.command.Command;
-import org.example.command.CommandParsing;
-import org.example.command.implement.FileCommand;
+import org.example.command.util.Command;
+import org.example.command.util.CommandParsing;
+import org.example.command.file.FileCommand;
+import org.example.exception.CommandRuntimeException;
 import org.example.net.Context;
 import org.example.net.server.NetServer;
 
@@ -80,7 +81,8 @@ public class Main {
                             command.getCommandContext().addParam("filePath", "E:\\wudu\\Documents\\java\\OKHttp\\static\\client");
                             //command.getCommandContext().addParam("filePath", System.getProperty("user.dir"));
                         })
-                        .execute(Command.CLIENT_MODE);
+                        .execute(Command.CLIENT_MODE)
+                        .capture(CommandRuntimeException.class,e -> System.out.println(e.getMessage()));
 
                 if (CommandParsing.PARSING.isCommand(messages)) {
                     System.out.printf("[ %s ]:", name);
