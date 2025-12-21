@@ -38,10 +38,11 @@ public class ListenLoopClient extends ListenClient implements SocketDelegationCl
                 try {
                     dispose(socketRequest.createRequest(in), socketClient, clientSocket, out);
                 }catch (SocketTimeoutException e){
-                    System.out.println("心跳超时,关闭链接");
+                    System.out.println(Thread.currentThread().getName() + ": 心跳超时,关闭链接");
                     running = false;
                 }
             }
+
             // 关闭套接字
             clientSocket.close();
         } catch (IOException e) {
