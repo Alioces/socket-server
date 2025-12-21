@@ -1,4 +1,4 @@
-package org.example.net.socket.tcp.httpServer.request;
+package org.example.net.socket.request;
 
 
 public class RequestInfo {

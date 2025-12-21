@@ -1,20 +1,20 @@
-package org.example.net.socket.tcp.httpServer.client;
+package org.example.net.socket.tcp.client.httpServer;
+
+import org.example.net.socket.SocketClient;
+import org.example.net.socket.request.RequestInfo;
 
 import java.io.*;
-import java.net.Socket;
 import java.util.Arrays;
 
 
-public class FileClient extends Client {
+public class FileClient implements SocketClient {
 
     private  File file;
-
-    public FileClient(Socket socket) {
-        super(socket);
+    public FileClient() {
     }
 
     @Override
-    protected String getResponse() {
+    public String getResponse(RequestInfo request) {
         // 获取请求路径
         String[] requestPath = request.getRequestLine().split(" ");
         // 获取文件路径
@@ -24,7 +24,7 @@ public class FileClient extends Client {
         file = new File(filePath);
         // 如果请求路径为根目录，则调用父类方法
         if (!file.isFile() && requestPath[1].equals("/")){
-            return super.getResponse();
+            return getResponse();
         }
 
         // 如果请求路径不存在，则返回错误页面
@@ -57,7 +57,7 @@ public class FileClient extends Client {
     }
 
     @Override
-    protected void outEnd(OutputStream out) {
+    public void outEnd(OutputStream out) {
         // 创建一个BufferedInputStream对象，用于读取文件
         try (BufferedInputStream fileInputStream = new BufferedInputStream(new FileInputStream(file))) {
             // 创建一个字节数组，用于存储读取的文件内容
@@ -79,7 +79,7 @@ public class FileClient extends Client {
     }
 
     @Override
-    protected boolean isOutEnd() {
+    public boolean isOutEnd() {
         // 判断是否到达输出结束
         return true;
     }
@@ -87,34 +87,8 @@ public class FileClient extends Client {
     private String getTextFile(String path){
         // 根据路径获取文本文件
         File file = new File(path);
-        StringBuilder text = new StringBuilder();
 
-        try (FileReader fileReader = new FileReader(file)) {
-            // 创建字符数组，用于存储文件内容
-            char[] fileLine = new char[1024];
-            // 循环读取文件内容
-            while (fileReader.read(fileLine) != -1){
-                text.append(fileLine);
-            }
-        }catch (IOException e){
-            // 异常处理
-            e.printStackTrace();
-            // 如果文件不存在，则返回一个默认的HTML页面
-            text = new StringBuilder("""
-                    <!DOCTYPE html>
-                    <html lang="en">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>没有文件</title>
-                    </head>
-                    <body>
-                    <h1>服务器里根本就没有！</h1>
-                    </body>
-                    </html>
-                    """);
-        }
-
-        return text.toString();
+        return getTextFile(file);
     }
 
      private String getTextFile(File file){
@@ -143,5 +117,21 @@ public class FileClient extends Client {
         }
 
         return text.toString();
+    }
+
+    /**
+     * 返回响应响应内容
+     *
+     * @return HTTP 响应
+     */
+    public String getResponse() {
+        // 准备简单的 HTTP 响应
+        String response = "HTTP/1.1 200 OK\r\n" +
+                "Content-Type: text/html; charset=UTF-8\r\n" +
+                "Content-Length: " + ("<html><body><h1>Hello, World!</h1></body></html>").length() + "\r\n" +
+                "\r\n" +
+                "<html><body><h1>Hello, World!</h1></body></html>";
+
+        return response;
     }
 }
