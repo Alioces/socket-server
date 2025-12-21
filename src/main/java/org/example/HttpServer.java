@@ -71,6 +71,10 @@ public class HttpServer {
             case "single" -> delegationClient = new ListenSingleClient(clientSocket,client);
         }
 
+        if (subArgs.length < 2){
+            return delegationClient;
+        }
+
         switch (subArgs[1]){
             case "http" -> delegationClient.setSocketRequest(new HttpRequest());
             case "socket" -> delegationClient.setSocketRequest(new SocketRequest() {});
