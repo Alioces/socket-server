@@ -31,5 +31,6 @@ public abstract class ListenClient implements SocketDelegationClient {
     protected ListenClient(Socket clientSocket, SocketClient socketClient) {
         this.socketClient = socketClient;
         this.clientSocket = clientSocket;
+        this.socketRequest = new SocketRequest() {};
     }
 }
